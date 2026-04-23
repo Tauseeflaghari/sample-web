@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USAT CS Preparation Portal</title>
+    
+    <style>
+        /* CSS Section */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .admin-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 95%;
+            max-width: 1000px;
+            display: none; /* Initially Hidden */
+        }
+
+        h2 { color: #1a73e8; margin-bottom: 20px; }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: #1a73e8;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background-color: #1557b0; }
+
+        .admin-link {
+            display: block;
+            margin-top: 15px;
+            color: #5f6368;
+            text-decoration: none;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #eee; padding: 12px; text-align: left; font-size: 13px; }
+        th { background-color: #f8f9fa; color: #1a73e8; }
+        tr:nth-child(even) { background-color: #fafafa; }
+
+        .logout-btn { background-color: #d93025; margin-top: 20px; width: 150px; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="userView">
+        <h2>USAT Student Portal</h2>
+        <form id="regForm">
+            <input type="text" id="name" placeholder="Full Name" required>
+            <input type="text" id="fname" placeholder="Father's Name" required>
+            <input type="number" id="cnic" placeholder="CNIC (e.g. 3210312345671)" required>
+            <input type="tel" id="phone" placeholder="Phone Number" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <textarea id="address" placeholder="Full Home Address" rows="3" required></textarea>
+            <button type="submit">Register Now</button>
+        </form>
+        <span class="admin-link" onclick="toggleView('loginView')">Admin Login</span>
+    </div>
+
+    <div class="container" id="loginView" style="display:none;">
+        <h2>Admin Access</h2>
+        <input type="text" id="adminUser" placeholder="Username">
+        <input type="password" id="adminPass" placeholder="Password">
+        <button onclick="handleLogin()">Login</button>
+        <span class="admin-link" onclick="toggleView('userView')">Back to Registration</span>
+    </div>
+
+    <div class="admin-container" id="adminDash">
+        <h2>Registered Student Data</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Father Name</th>
+                        <th>CNIC</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Address</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody"></tbody>
+            </table>
+        </div>
+        <button class="logout-btn" onclick="location.reload()">Logout</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <script>
+        // 1. Firebase Configuration (Paste your config here)
+  const firebaseConfig = {
+    apiKey: "AIzaSyCrRXx61_bAxkzvU52Ga_zbYPKaP7jls3Y",
+    authDomain: "sample-web-97c2a.firebaseapp.com",
+    projectId: "sample-web-97c2a",
+    storageBucket: "sample-web-97c2a.firebasestorage.app",
+    messagingSenderId: "549516559528",
+    appId: "1:549516559528:web:f0258d9786e213f5432e9d",
+    measurementId: "G-3F8YGH7B5K"
+  };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // 2. Navigation Logic
+        function toggleView(viewId) {
+            document.getElementById('userView').style.display = 'none';
+            document.getElementById('loginView').style.display = 'none';
+            document.getElementById('adminDash').style.display = 'none';
+            document.getElementById(viewId).style.display = 'block';
+        }
+
+        // 3. Data Submission (User Side)
+        document.getElementById('regForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const userData = {
+                name: document.getElementById('name').value,
+                fname: document.getElementById('fname').value,
+                cnic: document.getElementById('cnic').value,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value,
+                address: document.getElementById('address').value,
+                date: new Date().toLocaleString()
+            };
+
+            database.ref('students').push(userData)
+                .then(() => {
+                    alert('Data Submitted Successfully!');
+                    document.getElementById('regForm').reset();
+                })
+                .catch(err => alert('Error: ' + err.message));
+        });
+
+        // 4. Admin Login Logic
+        function handleLogin() {
+            const u = document.getElementById('adminUser').value;
+            const p = document.getElementById('adminPass').value;
+
+            if(u === "abc" && p === "123") {
+                toggleView('adminDash');
+                fetchData();
+            } else {
+                alert('Invalid Username or Password');
+            }
+        }
+
+        // 5. Fetch Data (Admin Side)
+        function fetchData() {
+            const tableBody = document.getElementById('dataTableBody');
+            database.ref('students').on('value', (snapshot) => {
+                tableBody.innerHTML = "";
+                snapshot.forEach((childSnapshot) => {
+                    const data = childSnapshot.val();
+                    const row = `<tr>
+                        <td>${data.name}</td>
+                        <td>${data.fname}</td>
+                        <td>${data.cnic}</td>
+                        <td>${data.phone}</td>
+                        <td>${data.email}</td>
+                        <td>${data.address}</td>
+                    </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
